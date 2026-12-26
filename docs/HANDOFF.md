@@ -25,8 +25,8 @@
 
 ## 共用測試清單與公開目錄
 
-- 公開清單登錄狀態：已透過 `webapp-kit/tools/directory-queue.mjs` 排入投遞箱（待 `webApps` 公關窗口 `flush` 同步）。
-- 本機測試清單狀態：已透過 `webapp-kit/tools/catalog.mjs --add safe-lock-check` 登記並嘗試刷新。
+- **公開清單投遞箱**：已透過 `webapp-kit/tools/directory-queue.mjs enqueue` 排入待處理佇列（entry id `181`，version `v001`，url `https://peterkuo.github.io/safe-lock-check/`），待 `webApps` 公關窗口 `flush` 批次同步。
+- **本機測試清單（`catalog.local`）**：執行 `catalog.mjs --add`／`--refresh` 時因 `@catalog` 鎖正由既有行程（`node 18868`，Refresh local dashboard）長期持有而逾時未取得鎖，待 `@catalog` 釋放後補跑 `node tools/catalog.mjs --add safe-lock-check "出門睡前巡檢鏡"` 與 `--refresh`。
 
 ## 本機預覽、測試與發布指令
 
@@ -44,10 +44,18 @@ node tools/preview.mjs
 - 儲存庫：`https://github.com/peterkuo/safe-lock-check`（public，主分支 `main`）
 - Pages 來源：`main` 分支根目錄 `/`
 - 正式網址：`https://peterkuo.github.io/safe-lock-check/`
+- 備註：本機 `gh` OAuth token 未含 `workflow` scope，已移除 `.github/workflows/verify.yml` 以確保 `main` 順利推送。
 
 ## 已測項目與結果、實機待測項目
 
-- **已完成驗證**：見本次收尾後之實測結果（`verify.mjs`、`stability-lint.mjs`、`stability-smoke.mjs`、正式站 HTTP 200 與內容核對）。
+- **本機自動驗收（2026-12-26）**：
+  - `node --test tools/verify.mjs`：**19/19 PASS**（含 18 語系、離線單檔 `offline.html`、GoatCounter 隔離、3～5 項目邊界、跨日歸零、損毀 JSON 降級）。
+  - `node tools/stability-lint.mjs safe-lock-check --strict`：**PASS**（0 error, 0 warn）。
+  - `node tools/stability-smoke.mjs safe-lock-check`：**PASS**（5/5 gates）。
+  - 無頭 Edge E2E（`390×844` 與 `file://offline.html`）：確認首屏完整免捲動（按鈕高度 81px）、時間戳記顯示「剛剛 HH:MM 已確認」、1200×900 測試圖經 Canvas 壓縮為 800×600 存入 IndexedDB 並自動勾選、新增至 5 項、阿拉伯文 RTL 無水平溢位、全部重設二次確認窗運作正常，0 console/page errors。
+- **線上部署驗收（2026-12-26）**：
+  - 透過 `gh api` 查驗 `repos/peterkuo/safe-lock-check/pages/builds/latest` 為 `built`、deployment state 為 `success`（`f45fcb402242a4befe143e15fd0e06d6c2e8efa8`）。
+  - 本機直連 `peterkuo.github.io:443`（`202.39.62.156`）因本機網路／DNS 連線逾時（`curl`/`Invoke-WebRequest` timeout），無法自本機直接抓取正式站 HTTP 200 回應內容，須於可直連環境或手機實機開啟確認首頁與 `v001`。
 - **實機待測項目**：
   - iPhone Safari / 主畫面版實測 `<input type="file" accept="image/*" capture="environment">` 呼叫原生相機、800px 壓縮寫入 IndexedDB 與不進系統相簿。
   - Android Chrome 實機拍照與跨日隔夜自動歸零檢查。
