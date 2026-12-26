@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Safe Lock Check — a calm, large-button offline safety checklist with local confirmation timestamps and temporary photos for seniors.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Safe Lock Check">
+  <meta property="og:description" content="Confirm gas stove, front door lock, appliances, and keys with large buttons, timestamps, and local-only photos.">
+  <title>Safe Lock Check</title>
+  <meta name="apple-mobile-web-app-title" content="Safe Lock Check">
+  <meta name="application-name" content="Safe Lock Check">
+  <!-- web:head -->
+  <meta property="og:url" content="https://peterkuo.github.io/safe-lock-check/">
+  <meta property="og:image" content="https://peterkuo.github.io/safe-lock-check/icons/app-512.png">
+  <link rel="canonical" href="https://peterkuo.github.io/safe-lock-check/">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="app-header">
+      <div class="title-block">
+        <strong id="appTitle" data-text="appTitle">Safe Lock Check</strong>
+        <span class="version-line" dir="ltr"><small id="version"></small> <small class="credit">by TaiOne</small></span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog"><span>?</span></button>
+    </header>
+
+    <section class="status-bar" aria-live="polite">
+      <span id="todayDate" class="today-date"></span>
+      <strong id="progressText" class="progress-text"></strong>
+    </section>
+
+    <ul id="checklist" class="checklist" aria-label="Safety checklist"></ul>
+
+    <div class="bottom-actions">
+      <button id="resetAll" type="button" class="reset-btn" data-text="resetAll">Reset today</button>
+    </div>
+  </main>
+
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+
+  <dialog id="resetDialog" class="confirm-dialog" aria-labelledby="resetTitle">
+    <h2 id="resetTitle" data-text="resetConfirmTitle">Reset today's records?</h2>
+    <p data-text="resetConfirmBody"></p>
+    <div class="confirm-actions">
+      <button id="resetCancel" type="button" class="btn-neutral" data-text="cancel">Keep records</button>
+      <button id="resetConfirm" type="button" class="btn-danger" data-text="confirmReset">Yes, reset all</button>
+    </div>
+  </dialog>
+
+  <dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoTitle">
+    <form method="dialog">
+      <h2 id="photoTitle"></h2>
+      <button id="photoClose" aria-label="Close">×</button>
+    </form>
+    <p id="photoMeta" class="photo-meta"></p>
+    <div class="photo-frame">
+      <img id="photoPreview" alt="">
+    </div>
+    <div class="photo-actions">
+      <button id="retakePhoto" type="button" class="btn-primary" data-text="retakePhoto">Retake photo</button>
+      <button id="deletePhoto" type="button" class="btn-muted" data-text="deletePhoto">Remove photo</button>
+      <button id="photoDone" type="button" class="btn-neutral" data-text="close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="share-box">
+      <button id="share" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5"/>
+        </svg>
+        <span data-text="share">Share this app</span>
+      </button>
+    </div>
+    <label class="setting-row">
+      <span data-text="language">Language</span>
+      <select id="language" aria-label="Language"></select>
+    </label>
+
+    <section class="items-editor" aria-labelledby="customItemsTitle">
+      <h3 id="customItemsTitle" data-text="customItemsTitle">Checklist items (3–5)</h3>
+      <p class="hint" data-text="customItemsHint"></p>
+      <div id="customItemsList" class="custom-items-list"></div>
+      <div class="custom-actions">
+        <button id="addItemBtn" type="button" class="btn-neutral" data-text="addItem">Add item</button>
+        <button id="restoreDefaultsBtn" type="button" class="btn-muted" data-text="restoreDefaults">Restore defaults</button>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="guideTitle">
+      <h3 id="guideTitle" data-text="guideTitle">How to use</h3>
+      <p data-text="guideCheck"></p>
+      <p data-text="guidePhoto"></p>
+      <p data-text="guideMidnight"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="safe-lock-check.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=safe-lock-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <aside id="errorBanner" class="error-banner" role="alert" hidden>
+    <p data-text="errorNotice">Something went wrong.</p>
+    <div class="error-actions">
+      <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+      <button id="errorReload" type="button" data-text="errorReload">Reload</button>
+    </div>
+  </aside>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>

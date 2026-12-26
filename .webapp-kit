@@ -1,0 +1,7 @@
+{
+  "name": "safe-lock-check",
+  "year": 2026,
+  "baseline": {
+    "docs/WEBAPP-RULES.md": "aeabd9d059889394d0d8d602eac34cbb19f3467f08e30a6c766b0da61fb37fe9"
+  }
+}

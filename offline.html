@@ -1,0 +1,3188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Safe Lock Check — a calm, large-button offline safety checklist with local confirmation timestamps and temporary photos for seniors.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Safe Lock Check">
+  <meta property="og:description" content="Confirm gas stove, front door lock, appliances, and keys with large buttons, timestamps, and local-only photos.">
+  <title>Safe Lock Check</title>
+  <meta name="apple-mobile-web-app-title" content="Safe Lock Check">
+  <meta name="application-name" content="Safe Lock Check">
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-2: #ebe8de;
+  --ink: #222b24;
+  --ink-muted: #505c52;
+  --accent: #27533d;
+  --accent-ink: #fffef9;
+  --accent-soft: #e6efe9;
+  --danger: #94322b;
+  --danger-ink: #fffef9;
+  --line: #d6d3c7;
+  --radius: 14px;
+  --tap-min: 48px;
+  --top-gap: 24px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(20px, 3.8svh, 48px);
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --top-gap: 16px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(18px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 40rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#appTitle {
+  font-size: clamp(1.32rem, 4.4vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.version-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.credit {
+  opacity: 0.85;
+}
+
+button,
+select,
+input,
+a {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  transition: transform 90ms ease, filter 120ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+  filter: brightness(0.94);
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#help {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  font-size: 1.3rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-bar.all-done {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.today-date {
+  font-size: 1.04rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.progress-text {
+  font-size: 1.12rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.status-bar.all-done .progress-text {
+  color: var(--accent);
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.check-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.check-btn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  min-height: 80px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  text-align: start;
+}
+
+.check-card.is-checked .check-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.check-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.check-card:not(.is-checked) .icon-checked,
+.check-card.is-checked .icon-unchecked {
+  display: none;
+}
+
+.check-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.item-title {
+  font-size: clamp(1.22rem, 4.4vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.item-status {
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.check-card.is-checked .item-status {
+  color: var(--accent-ink);
+  opacity: 0.94;
+}
+
+.photo-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 82px;
+  max-width: 104px;
+  min-height: 80px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.photo-btn.has-photo {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.photo-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.photo-btn span {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.bottom-actions {
+  margin-top: 4px;
+  display: flex;
+  justify-content: center;
+}
+
+.reset-btn {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 18px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  font-size: 1.08rem;
+  font-weight: 700;
+  border-radius: 14px;
+}
+
+dialog {
+  color: var(--ink);
+  width: min(94vw, 31rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 0 20px 20px;
+  box-shadow: 0 20px 48px #18221b38;
+}
+
+dialog::backdrop {
+  background: #1d262066;
+}
+
+dialog form {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 -20px 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+dialog h3 {
+  margin: 1.2rem 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+dialog p {
+  margin: 0.4rem 0 0.85rem;
+  line-height: 1.6;
+}
+
+#close,
+#photoClose {
+  width: 48px;
+  height: 48px;
+  font-size: 1.7rem;
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.confirm-dialog {
+  padding-top: 20px;
+  width: min(92vw, 26rem);
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn-primary,
+.btn-neutral,
+.btn-muted,
+.btn-danger {
+  min-height: 54px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 1.04rem;
+  border-radius: 12px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-neutral {
+  background: var(--surface-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn-muted {
+  background: transparent;
+  color: var(--ink-muted);
+  border: 1.5px solid var(--line);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+
+.photo-meta {
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-frame {
+  margin: 10px 0 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+#photoPreview {
+  display: block;
+  max-width: 100%;
+  max-height: 52dvh;
+  object-fit: contain;
+}
+
+.photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+#photoDone {
+  grid-column: 1 / -1;
+}
+
+.share-box {
+  margin-bottom: 14px;
+}
+
+#share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#language {
+  min-width: max(8rem, 128px);
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.items-editor {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.hint {
+  font-size: 0.94rem;
+  color: var(--ink-muted);
+}
+
+.custom-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.custom-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.custom-item-input {
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1rem;
+  min-width: 0;
+}
+
+.custom-remove-btn {
+  min-width: 48px;
+  min-height: var(--tap-min);
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+
+.custom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.custom-actions button {
+  flex: 1 1 auto;
+  min-height: 48px;
+}
+
+.guide-section {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update,
+#offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 10px 14px;
+  margin-top: 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin: 6px 0;
+  font-size: 0.94rem;
+}
+
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.current-version {
+  font-weight: 600;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-2);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a {
+  flex: 1 0 auto;
+  min-width: 4rem;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  font-size: 0.94rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a,
+footer summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error-banner {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  z-index: 40;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--danger);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 32px #0004;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.error-actions button {
+  flex: 1 1 auto;
+}
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 20px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.98rem;
+  font-weight: 600;
+  max-width: min(92vw, 25rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open,
+#toast.show {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="app-header">
+      <div class="title-block">
+        <strong id="appTitle" data-text="appTitle">Safe Lock Check</strong>
+        <span class="version-line" dir="ltr"><small id="version"></small> <small class="credit">by TaiOne</small></span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog"><span>?</span></button>
+    </header>
+
+    <section class="status-bar" aria-live="polite">
+      <span id="todayDate" class="today-date"></span>
+      <strong id="progressText" class="progress-text"></strong>
+    </section>
+
+    <ul id="checklist" class="checklist" aria-label="Safety checklist"></ul>
+
+    <div class="bottom-actions">
+      <button id="resetAll" type="button" class="reset-btn" data-text="resetAll">Reset today</button>
+    </div>
+  </main>
+
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+
+  <dialog id="resetDialog" class="confirm-dialog" aria-labelledby="resetTitle">
+    <h2 id="resetTitle" data-text="resetConfirmTitle">Reset today's records?</h2>
+    <p data-text="resetConfirmBody"></p>
+    <div class="confirm-actions">
+      <button id="resetCancel" type="button" class="btn-neutral" data-text="cancel">Keep records</button>
+      <button id="resetConfirm" type="button" class="btn-danger" data-text="confirmReset">Yes, reset all</button>
+    </div>
+  </dialog>
+
+  <dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoTitle">
+    <form method="dialog">
+      <h2 id="photoTitle"></h2>
+      <button id="photoClose" aria-label="Close">×</button>
+    </form>
+    <p id="photoMeta" class="photo-meta"></p>
+    <div class="photo-frame">
+      <img id="photoPreview" alt="">
+    </div>
+    <div class="photo-actions">
+      <button id="retakePhoto" type="button" class="btn-primary" data-text="retakePhoto">Retake photo</button>
+      <button id="deletePhoto" type="button" class="btn-muted" data-text="deletePhoto">Remove photo</button>
+      <button id="photoDone" type="button" class="btn-neutral" data-text="close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="share-box">
+      <button id="share" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5"/>
+        </svg>
+        <span data-text="share">Share this app</span>
+      </button>
+    </div>
+    <label class="setting-row">
+      <span data-text="language">Language</span>
+      <select id="language" aria-label="Language"></select>
+    </label>
+
+    <section class="items-editor" aria-labelledby="customItemsTitle">
+      <h3 id="customItemsTitle" data-text="customItemsTitle">Checklist items (3–5)</h3>
+      <p class="hint" data-text="customItemsHint"></p>
+      <div id="customItemsList" class="custom-items-list"></div>
+      <div class="custom-actions">
+        <button id="addItemBtn" type="button" class="btn-neutral" data-text="addItem">Add item</button>
+        <button id="restoreDefaultsBtn" type="button" class="btn-muted" data-text="restoreDefaults">Restore defaults</button>
+      </div>
+    </section>
+
+    <section class="guide-section" aria-labelledby="guideTitle">
+      <h3 id="guideTitle" data-text="guideTitle">How to use</h3>
+      <p data-text="guideCheck"></p>
+      <p data-text="guidePhoto"></p>
+      <p data-text="guideMidnight"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=safe-lock-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <aside id="errorBanner" class="error-banner" role="alert" hidden>
+    <p data-text="errorNotice">Something went wrong.</p>
+    <div class="error-actions">
+      <button id="errorReset" type="button" data-text="errorReset">Reset &amp; reload</button>
+      <button id="errorReload" type="button" data-text="errorReload">Reload</button>
+    </div>
+  </aside>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Safe Lock Check",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Settings",
+    "close": "Close",
+    "share": "Share this app",
+    "shareCopied": "Link copied.",
+    "shareManual": "Copy link:",
+    "resetAll": "Reset today",
+    "resetConfirmTitle": "Reset today's records?",
+    "resetConfirmBody": "This clears all today's checkmarks and temporary photos so you can start fresh.",
+    "cancel": "Keep records",
+    "confirmReset": "Yes, reset all",
+    "retakePhoto": "Retake photo",
+    "deletePhoto": "Remove photo",
+    "customItemsTitle": "Checklist items (3–5)",
+    "customItemsHint": "Family members can edit item names here (3 to 5 items).",
+    "addItem": "Add item",
+    "restoreDefaults": "Restore defaults",
+    "itemPlaceholder": "Enter item name",
+    "removeItemLabel": "Remove item",
+    "newItemDefault": "Extra check item",
+    "defaultsRestoredToast": "Default items restored.",
+    "defaultItem1": "Gas stove",
+    "defaultItem2": "Front door lock",
+    "defaultItem3": "Rice cooker & kettle",
+    "defaultItem4": "Keys & transit card",
+    "defaultItem5": "Balcony window",
+    "statusSummary": "{done} / {total} checked",
+    "allDoneLabel": "All {total} items confirmed today",
+    "uncheckedHint": "Not checked yet — tap to confirm",
+    "justConfirmed": "Just now {time} confirmed",
+    "todayConfirmed": "Today {time} confirmed",
+    "photoLabel": "Photo",
+    "viewPhotoLabel": "View photo",
+    "photoTakenJust": "Taken just now at {time}",
+    "photoTakenToday": "Taken today at {time}",
+    "photoSavedToast": "Photo saved and checked: {name}",
+    "photoRemovedToast": "Photo removed.",
+    "photoErrorToast": "Could not read that photo. Please try again.",
+    "midnightResetToast": "New day started — yesterday's checks cleared.",
+    "resetDoneToast": "Today's records reset.",
+    "guideTitle": "How to use",
+    "guideCheck": "Tap each large card after checking it. It turns **calm green** with the **exact confirmation time**.",
+    "guidePhoto": "Tap **Photo** to take a reassuring photo with your camera. Photos stay **only inside this browser** (never saved to your phone's photo album) and let you double-check after leaving home.",
+    "guideMidnight": "All checks and photos **reset automatically after midnight** so yesterday's records are never confused with today's.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsLabel": "More apps by TaiOne (opens in a new tab)",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "errorNotice": "Something went wrong. You can reload or reset local settings.",
+    "errorReset": "Reset & reload",
+    "errorReload": "Reload"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "出門睡前巡檢鏡",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "說明與設定",
+    "close": "關閉",
+    "share": "分享這個工具",
+    "shareCopied": "已複製網址。",
+    "shareManual": "請複製網址：",
+    "resetAll": "全部重設",
+    "resetConfirmTitle": "確定要重設今天的紀錄嗎？",
+    "resetConfirmBody": "這會清除今天所有的確認勾選與定心照，方便重新巡檢一次。",
+    "cancel": "先不要",
+    "confirmReset": "確定重設",
+    "retakePhoto": "重拍一張",
+    "deletePhoto": "刪除照片",
+    "customItemsTitle": "巡檢項目設定（3～5 項）",
+    "customItemsHint": "子女可在此修改或增減家中常備巡檢項目。",
+    "addItem": "新增項目",
+    "restoreDefaults": "恢復預設項目",
+    "itemPlaceholder": "輸入巡檢項目名稱",
+    "removeItemLabel": "刪除項目",
+    "newItemDefault": "新增巡檢項目",
+    "defaultsRestoredToast": "已恢復預設巡檢項目。",
+    "defaultItem1": "瓦斯爐",
+    "defaultItem2": "大門鎖",
+    "defaultItem3": "電鍋／熱水壺",
+    "defaultItem4": "鑰匙與敬老卡",
+    "defaultItem5": "陽台窗戶",
+    "statusSummary": "已確認 {done} / {total} 項",
+    "allDoneLabel": "今日 {total} 項皆已確認，請安心",
+    "uncheckedHint": "尚未確認（點一下打勾）",
+    "justConfirmed": "剛剛 {time} 已確認",
+    "todayConfirmed": "今天 {time} 已確認",
+    "photoLabel": "拍照",
+    "viewPhotoLabel": "看照片",
+    "photoTakenJust": "剛剛 {time} 拍攝確認",
+    "photoTakenToday": "今天 {time} 拍攝確認",
+    "photoSavedToast": "已拍好定心照並確認：{name}",
+    "photoRemovedToast": "已移除這張定心照。",
+    "photoErrorToast": "無法讀取這張照片，請再拍一次。",
+    "midnightResetToast": "跨日已自動歸零，請確認今日項目。",
+    "resetDoneToast": "已重設今日確認紀錄。",
+    "guideTitle": "使用方式",
+    "guideCheck": "巡檢完一項，點一下大卡片就會轉為**沉穩深綠**並自動壓上**確認時間**。",
+    "guidePhoto": "點右側**拍照**可拍一張定心照，出門走到巷口若不放心，點**看照片**立刻安心。照片**只存於本機瀏覽器**，絕不存進手機系統相簿、也絕不上傳。",
+    "guideMidnight": "**隔日凌晨會自動歸零**昨日勾選與定心照，避免容量累積或誤看舊紀錄。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsLabel": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "errorNotice": "發生未預期錯誤，可重新載入或重設本機設定。",
+    "errorReset": "重設並重新載入",
+    "errorReload": "重新載入"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "出门睡前巡检镜",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "说明与设置",
+    "close": "关闭",
+    "share": "分享这个工具",
+    "shareCopied": "已复制网址。",
+    "shareManual": "请复制网址：",
+    "resetAll": "全部重设",
+    "resetConfirmTitle": "确定要重设今天的记录吗？",
+    "resetConfirmBody": "这会清除今天所有的确认勾选与定心照，方便重新巡检一次。",
+    "cancel": "先不要",
+    "confirmReset": "确定重设",
+    "retakePhoto": "重拍一张",
+    "deletePhoto": "删除照片",
+    "customItemsTitle": "巡检项目设置（3～5 项）",
+    "customItemsHint": "家人可在此修改或增减家中常备巡检项目。",
+    "addItem": "新增项目",
+    "restoreDefaults": "恢复默认项目",
+    "itemPlaceholder": "输入巡检项目名称",
+    "removeItemLabel": "删除项目",
+    "newItemDefault": "新增巡检项目",
+    "defaultsRestoredToast": "已恢复默认巡检项目。",
+    "defaultItem1": "燃气灶",
+    "defaultItem2": "大门锁",
+    "defaultItem3": "电饭煲／热水壶",
+    "defaultItem4": "钥匙与敬老卡",
+    "defaultItem5": "阳台窗户",
+    "statusSummary": "已确认 {done} / {total} 项",
+    "allDoneLabel": "今日 {total} 项均已确认，请安心",
+    "uncheckedHint": "尚未确认（点一下打勾）",
+    "justConfirmed": "刚刚 {time} 已确认",
+    "todayConfirmed": "今天 {time} 已确认",
+    "photoLabel": "拍照",
+    "viewPhotoLabel": "看照片",
+    "photoTakenJust": "刚刚 {time} 拍摄确认",
+    "photoTakenToday": "今天 {time} 拍摄确认",
+    "photoSavedToast": "已拍好定心照并确认：{name}",
+    "photoRemovedToast": "已移除这张定心照。",
+    "photoErrorToast": "无法读取这张照片，请再试一次。",
+    "midnightResetToast": "跨日已自动归零，请确认今日项目。",
+    "resetDoneToast": "已重设今日确认记录。",
+    "guideTitle": "使用方式",
+    "guideCheck": "检查完一项，点一下大卡片就会转为**沉稳深绿**并自动印上**确认时间**。",
+    "guidePhoto": "点右侧**拍照**可拍一张定心照，出门走到巷口若不放心，点**看照片**立刻安心。照片**只存于本地浏览器**，绝不存进手机系统相册、也绝不上传。",
+    "guideMidnight": "**次日凌晨会自动归零**昨日勾选与定心照，避免占用空间或误看旧记录。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "moreAppsLabel": "查看 TaiOne 的其他应用（在新标签页打开）",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "errorNotice": "发生意外错误，可以重新加载或重置本地设置。",
+    "errorReset": "重置并重新加载",
+    "errorReload": "重新加载"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "戸締まり・火の元チェック",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方と設定",
+    "close": "閉じる",
+    "share": "このツールを共有",
+    "shareCopied": "リンクをコピーしました。",
+    "shareManual": "リンクをコピー：",
+    "resetAll": "今日の記録をリセット",
+    "resetConfirmTitle": "今日の記録をリセットしますか？",
+    "resetConfirmBody": "本日の確認チェックと一時写真がすべて消去されます。",
+    "cancel": "このまま残す",
+    "confirmReset": "リセットする",
+    "retakePhoto": "撮り直す",
+    "deletePhoto": "写真を消す",
+    "customItemsTitle": "チェック項目（3〜5件）",
+    "customItemsHint": "ご家族がここで項目名を変更・追加できます。",
+    "addItem": "項目を追加",
+    "restoreDefaults": "初期項目に戻す",
+    "itemPlaceholder": "項目名を入力",
+    "removeItemLabel": "項目を削除",
+    "newItemDefault": "追加チェック項目",
+    "defaultsRestoredToast": "初期項目に戻しました。",
+    "defaultItem1": "ガスコンロ",
+    "defaultItem2": "玄関の鍵",
+    "defaultItem3": "炊飯器・電気ポット",
+    "defaultItem4": "鍵・ICカード",
+    "defaultItem5": "ベランダの窓",
+    "statusSummary": "{done} / {total} 件確認済み",
+    "allDoneLabel": "本日の {total} 件を確認しました",
+    "uncheckedHint": "未確認（タップして確認）",
+    "justConfirmed": "たった今 {time} 確認済み",
+    "todayConfirmed": "本日 {time} 確認済み",
+    "photoLabel": "撮る",
+    "viewPhotoLabel": "写真を見る",
+    "photoTakenJust": "たった今 {time} に撮影確認",
+    "photoTakenToday": "本日 {time} に撮影確認",
+    "photoSavedToast": "写真を保存し確認しました：{name}",
+    "photoRemovedToast": "写真を削除しました。",
+    "photoErrorToast": "写真を読み込めませんでした。もう一度お試しください。",
+    "midnightResetToast": "日付が変わり、昨日の記録を自動でリセットしました。",
+    "resetDoneToast": "今日の記録をリセットしました。",
+    "guideTitle": "使い方",
+    "guideCheck": "確認したら大きなカードをタップすると**落ち着いた緑色**になり、**確認時刻**が記録されます。",
+    "guidePhoto": "**撮る**から確認用の写真を撮影できます。写真は**このブラウザ内のみ**に保存され、端末のアルバムには残りません。",
+    "guideMidnight": "日付が変わると**自動で毎日リセット**されるため、昨日の記録と混同しません。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "moreApps": "TaiOne の他のアプリ ↗",
+    "moreAppsLabel": "TaiOne の他のアプリ（新しいタブで開きます）",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "errorNotice": "エラーが発生しました。再読み込みまたは設定をリセットできます。",
+    "errorReset": "リセットして再読み込み",
+    "errorReload": "再読み込み"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "외출·취침 전 안전 점검",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말 및 설정",
+    "close": "닫기",
+    "share": "이 도구 공유",
+    "shareCopied": "링크를 복사했습니다.",
+    "shareManual": "링크 복사:",
+    "resetAll": "오늘 기록 초기화",
+    "resetConfirmTitle": "오늘의 기록을 초기화할까요?",
+    "resetConfirmBody": "오늘 확인한 체크 표시와 임시 사진이 모두 지워집니다.",
+    "cancel": "유지하기",
+    "confirmReset": "모두 초기화",
+    "retakePhoto": "다시 찍기",
+    "deletePhoto": "사진 삭제",
+    "customItemsTitle": "점검 항목 설정 (3~5개)",
+    "customItemsHint": "가족이 여기에서 항목 이름을 수정하거나 추가할 수 있습니다.",
+    "addItem": "항목 추가",
+    "restoreDefaults": "기본값 복원",
+    "itemPlaceholder": "항목 이름 입력",
+    "removeItemLabel": "항목 삭제",
+    "newItemDefault": "새 점검 항목",
+    "defaultsRestoredToast": "기본 항목으로 복원했습니다.",
+    "defaultItem1": "가스레인지",
+    "defaultItem2": "현관문 잠금",
+    "defaultItem3": "전기밥솥·전기포트",
+    "defaultItem4": "열쇠 및 교통카드",
+    "defaultItem5": "베란다 창문",
+    "statusSummary": "{done} / {total} 확인됨",
+    "allDoneLabel": "오늘 {total}개 항목을 모두 확인했습니다",
+    "uncheckedHint": "미확인 (눌러서 확인)",
+    "justConfirmed": "방금 {time} 확인됨",
+    "todayConfirmed": "오늘 {time} 확인됨",
+    "photoLabel": "사진",
+    "viewPhotoLabel": "사진 보기",
+    "photoTakenJust": "방금 {time} 촬영 확인",
+    "photoTakenToday": "오늘 {time} 촬영 확인",
+    "photoSavedToast": "사진 저장 및 확인됨: {name}",
+    "photoRemovedToast": "사진을 삭제했습니다.",
+    "photoErrorToast": "사진을 불러올 수 없습니다. 다시 시도해 주세요.",
+    "midnightResetToast": "날짜가 바뀌어 어제 기록을 자동으로 초기화했습니다.",
+    "resetDoneToast": "오늘 기록을 초기화했습니다.",
+    "guideTitle": "사용 방법",
+    "guideCheck": "각 항목을 확인한 뒤 큰 카드를 누르면 **차분한 녹색**으로 바뀌며 **확인 시각**이 기록됩니다.",
+    "guidePhoto": "**사진**을 눌러 안심 확인 사진을 남길 수 있습니다. 사진은 **이 브라우저 내부에만** 저장되며 기기 앨범에 저장되지 않습니다.",
+    "guideMidnight": "자정이 지나면 **어제 기록과 사진이 자동으로 초기화**되어 오늘 기록과 헷갈리지 않습니다.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "moreAppsLabel": "TaiOne의 다른 앱 보기(새 탭에서 열림)",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "errorNotice": "문제가 발생했습니다. 새로 고침하거나 로컬 설정을 초기화할 수 있습니다.",
+    "errorReset": "초기화 후 새로 고침",
+    "errorReload": "새로 고침"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Revisión segura del hogar",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda y ajustes",
+    "close": "Cerrar",
+    "share": "Compartir esta app",
+    "shareCopied": "Enlace copiado.",
+    "shareManual": "Copia el enlace:",
+    "resetAll": "Reiniciar hoy",
+    "resetConfirmTitle": "¿Reiniciar los registros de hoy?",
+    "resetConfirmBody": "Se borrarán todas las confirmaciones y fotos temporales de hoy.",
+    "cancel": "Mantener",
+    "confirmReset": "Sí, reiniciar",
+    "retakePhoto": "Tomar otra foto",
+    "deletePhoto": "Quitar foto",
+    "customItemsTitle": "Elementos (3–5)",
+    "customItemsHint": "La familia puede editar o añadir elementos aquí.",
+    "addItem": "Añadir elemento",
+    "restoreDefaults": "Restaurar predeterminados",
+    "itemPlaceholder": "Nombre del elemento",
+    "removeItemLabel": "Quitar elemento",
+    "newItemDefault": "Nuevo elemento",
+    "defaultsRestoredToast": "Elementos predeterminados restaurados.",
+    "defaultItem1": "Estufa de gas",
+    "defaultItem2": "Cerradura principal",
+    "defaultItem3": "Olla / hervidor",
+    "defaultItem4": "Llaves y tarjeta",
+    "defaultItem5": "Ventana del balcón",
+    "statusSummary": "{done} / {total} confirmados",
+    "allDoneLabel": "Los {total} puntos confirmados hoy",
+    "uncheckedHint": "Sin confirmar — toca para marcar",
+    "justConfirmed": "Recién {time} confirmado",
+    "todayConfirmed": "Hoy {time} confirmado",
+    "photoLabel": "Foto",
+    "viewPhotoLabel": "Ver foto",
+    "photoTakenJust": "Foto recién tomada a las {time}",
+    "photoTakenToday": "Foto de hoy a las {time}",
+    "photoSavedToast": "Foto guardada y confirmada: {name}",
+    "photoRemovedToast": "Foto eliminada.",
+    "photoErrorToast": "No se pudo leer esa foto. Inténtalo de nuevo.",
+    "midnightResetToast": "Nuevo día — se limpiaron los registros de ayer.",
+    "resetDoneToast": "Registros de hoy reiniciados.",
+    "guideTitle": "Cómo usar",
+    "guideCheck": "Toca cada tarjeta grande al revisar. Cambia a **verde tranquilo** con la **hora exacta**.",
+    "guidePhoto": "Toca **Foto** para guardar una imagen de tranquilidad **solo en este navegador** (nunca en la galería ni en internet).",
+    "guideMidnight": "Todo se **reinicia automáticamente al cambiar de día** para no mezclar registros antiguos.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "moreApps": "Más apps de TaiOne ↗",
+    "moreAppsLabel": "Más apps de TaiOne (se abre en una nueva pestaña)",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "errorNotice": "Algo salió mal. Puedes recargar o restablecer los ajustes locales.",
+    "errorReset": "Restablecer y recargar",
+    "errorReload": "Recargar"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Conferência segura de saída",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda e configurações",
+    "close": "Fechar",
+    "share": "Compartilhar este app",
+    "shareCopied": "Link copiado.",
+    "shareManual": "Copie o link:",
+    "resetAll": "Zerar hoje",
+    "resetConfirmTitle": "Zerar os registros de hoje?",
+    "resetConfirmBody": "Isso limpa todas as confirmações e fotos temporárias de hoje.",
+    "cancel": "Manter",
+    "confirmReset": "Sim, zerar",
+    "retakePhoto": "Tirar outra foto",
+    "deletePhoto": "Remover foto",
+    "customItemsTitle": "Itens (3–5)",
+    "customItemsHint": "A família pode editar ou adicionar itens aqui.",
+    "addItem": "Adicionar item",
+    "restoreDefaults": "Restaurar padrões",
+    "itemPlaceholder": "Nome do item",
+    "removeItemLabel": "Remover item",
+    "newItemDefault": "Novo item",
+    "defaultsRestoredToast": "Itens padrão restaurados.",
+    "defaultItem1": "Fogão a gás",
+    "defaultItem2": "Tranca da porta",
+    "defaultItem3": "Panela elétrica / chaleira",
+    "defaultItem4": "Chaves e cartão",
+    "defaultItem5": "Janela da varanda",
+    "statusSummary": "{done} / {total} confirmados",
+    "allDoneLabel": "Todos os {total} itens confirmados hoje",
+    "uncheckedHint": "Ainda não verificado — toque para confirmar",
+    "justConfirmed": "Agora mesmo {time} confirmado",
+    "todayConfirmed": "Hoje {time} confirmado",
+    "photoLabel": "Foto",
+    "viewPhotoLabel": "Ver foto",
+    "photoTakenJust": "Foto tirada agora às {time}",
+    "photoTakenToday": "Foto de hoje às {time}",
+    "photoSavedToast": "Foto salva e confirmada: {name}",
+    "photoRemovedToast": "Foto removida.",
+    "photoErrorToast": "Não foi possível ler a foto. Tente novamente.",
+    "midnightResetToast": "Novo dia — os registros de ontem foram limpos.",
+    "resetDoneToast": "Registros de hoje zerados.",
+    "guideTitle": "Como usar",
+    "guideCheck": "Toque em cada cartão grande após verificar. Ele fica **verde calmo** com o **horário exato**.",
+    "guidePhoto": "Toque em **Foto** para guardar uma foto de tranquilidade **apenas neste navegador** (nunca na galeria do celular).",
+    "guideMidnight": "Tudo é **zerado automaticamente após a meia-noite** para não confundir com dias anteriores.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "moreAppsLabel": "Mais apps de TaiOne (abre em nova aba)",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "errorNotice": "Algo deu errado. Você pode recarregar ou redefinir os ajustes locais.",
+    "errorReset": "Redefinir e recarregar",
+    "errorReload": "Recarregar"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Vérification avant départ",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide et réglages",
+    "close": "Fermer",
+    "share": "Partager cette app",
+    "shareCopied": "Lien copié.",
+    "shareManual": "Copiez le lien :",
+    "resetAll": "Tout réinitialiser",
+    "resetConfirmTitle": "Réinitialiser les vérifications du jour ?",
+    "resetConfirmBody": "Cela efface toutes les coches et photos temporaires d’aujourd’hui.",
+    "cancel": "Garder",
+    "confirmReset": "Oui, réinitialiser",
+    "retakePhoto": "Reprendre la photo",
+    "deletePhoto": "Supprimer la photo",
+    "customItemsTitle": "Éléments à vérifier (3–5)",
+    "customItemsHint": "La famille peut modifier ou ajouter des éléments ici.",
+    "addItem": "Ajouter un élément",
+    "restoreDefaults": "Rétablir les défauts",
+    "itemPlaceholder": "Nom de l’élément",
+    "removeItemLabel": "Supprimer l’élément",
+    "newItemDefault": "Nouvel élément",
+    "defaultsRestoredToast": "Éléments par défaut rétablis.",
+    "defaultItem1": "Gazinière",
+    "defaultItem2": "Serrure d’entrée",
+    "defaultItem3": "Cuiseur / bouilloire",
+    "defaultItem4": "Clés et carte",
+    "defaultItem5": "Fenêtre du balcon",
+    "statusSummary": "{done} / {total} vérifiés",
+    "allDoneLabel": "Les {total} points confirmés aujourd’hui",
+    "uncheckedHint": "Non vérifié — toucher pour confirmer",
+    "justConfirmed": "À l’instant {time} confirmé",
+    "todayConfirmed": "Aujourd’hui {time} confirmé",
+    "photoLabel": "Photo",
+    "viewPhotoLabel": "Voir photo",
+    "photoTakenJust": "Prise à l’instant à {time}",
+    "photoTakenToday": "Prise aujourd’hui à {time}",
+    "photoSavedToast": "Photo enregistrée et confirmée : {name}",
+    "photoRemovedToast": "Photo supprimée.",
+    "photoErrorToast": "Impossible de lire cette photo. Réessayez.",
+    "midnightResetToast": "Nouveau jour — les vérifications d’hier ont été effacées.",
+    "resetDoneToast": "Vérifications du jour réinitialisées.",
+    "guideTitle": "Mode d’emploi",
+    "guideCheck": "Touchez chaque grande carte après vérification : elle passe au **vert apaisant** avec **l’heure exacte**.",
+    "guidePhoto": "Touchez **Photo** pour garder une image rassurante **uniquement dans ce navigateur** (jamais dans la galerie).",
+    "guideMidnight": "Tout est **remis à zéro chaque nuit** pour éviter toute confusion avec la veille.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "moreApps": "Plus d’apps de TaiOne ↗",
+    "moreAppsLabel": "Plus d’apps de TaiOne (ouvre un nouvel onglet)",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "errorNotice": "Un problème est survenu. Vous pouvez recharger ou réinitialiser les réglages.",
+    "errorReset": "Réinitialiser et recharger",
+    "errorReload": "Recharger"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Sicherheits-Check Zuhause",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe & Einstellungen",
+    "close": "Schließen",
+    "share": "App teilen",
+    "shareCopied": "Link kopiert.",
+    "shareManual": "Link kopieren:",
+    "resetAll": "Heute zurücksetzen",
+    "resetConfirmTitle": "Heutige Einträge zurücksetzen?",
+    "resetConfirmBody": "Alle heutigen Häkchen und temporären Fotos werden gelöscht.",
+    "cancel": "Behalten",
+    "confirmReset": "Ja, zurücksetzen",
+    "retakePhoto": "Neu aufnehmen",
+    "deletePhoto": "Foto entfernen",
+    "customItemsTitle": "Prüfpunkte (3–5)",
+    "customItemsHint": "Angehörige können hier Namen anpassen oder Punkte ergänzen.",
+    "addItem": "Punkt hinzufügen",
+    "restoreDefaults": "Standard wiederherstellen",
+    "itemPlaceholder": "Name des Punktes",
+    "removeItemLabel": "Punkt entfernen",
+    "newItemDefault": "Neuer Prüfpunkt",
+    "defaultsRestoredToast": "Standardpunkte wiederhergestellt.",
+    "defaultItem1": "Gasherd",
+    "defaultItem2": "Haustürschloss",
+    "defaultItem3": "Reiskocher & Wasserkocher",
+    "defaultItem4": "Schlüssel & Fahrkarte",
+    "defaultItem5": "Balkonfenster",
+    "statusSummary": "{done} / {total} bestätigt",
+    "allDoneLabel": "Alle {total} Punkte heute bestätigt",
+    "uncheckedHint": "Noch offen — tippen zum Bestätigen",
+    "justConfirmed": "Gerade {time} bestätigt",
+    "todayConfirmed": "Heute {time} bestätigt",
+    "photoLabel": "Foto",
+    "viewPhotoLabel": "Foto ansehen",
+    "photoTakenJust": "Gerade um {time} aufgenommen",
+    "photoTakenToday": "Heute um {time} aufgenommen",
+    "photoSavedToast": "Foto gespeichert und bestätigt: {name}",
+    "photoRemovedToast": "Foto entfernt.",
+    "photoErrorToast": "Foto konnte nicht gelesen werden. Bitte erneut versuchen.",
+    "midnightResetToast": "Neuer Tag — die gestrigen Einträge wurden geleert.",
+    "resetDoneToast": "Heutige Einträge zurückgesetzt.",
+    "guideTitle": "Bedienung",
+    "guideCheck": "Tippen Sie nach dem Prüfen auf die große Karte: Sie wird **ruhig grün** und zeigt die **genaue Uhrzeit**.",
+    "guidePhoto": "Mit **Foto** speichern Sie ein Beruhigungsfoto **nur in diesem Browser** (nie in der Geräte-Galerie).",
+    "guideMidnight": "Nach Mitternacht wird alles **automatisch zurückgesetzt**, damit nichts verwechselt wird.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsLabel": "Weitere Apps von TaiOne (öffnet in neuem Tab)",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "errorNotice": "Etwas ist schiefgelaufen. Seite neu laden oder lokale Einstellungen zurücksetzen.",
+    "errorReset": "Zurücksetzen & neu laden",
+    "errorReload": "Neu laden"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Controllo sicurezza casa",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida e impostazioni",
+    "close": "Chiudi",
+    "share": "Condividi questa app",
+    "shareCopied": "Link copiato.",
+    "shareManual": "Copia il link:",
+    "resetAll": "Azzera oggi",
+    "resetConfirmTitle": "Azzerare i controlli di oggi?",
+    "resetConfirmBody": "Cancella tutte le spunte e le foto temporanee di oggi.",
+    "cancel": "Mantieni",
+    "confirmReset": "Sì, azzera",
+    "retakePhoto": "Scatta di nuovo",
+    "deletePhoto": "Rimuovi foto",
+    "customItemsTitle": "Voci da controllare (3–5)",
+    "customItemsHint": "I familiari possono modificare o aggiungere voci qui.",
+    "addItem": "Aggiungi voce",
+    "restoreDefaults": "Ripristina predefiniti",
+    "itemPlaceholder": "Nome della voce",
+    "removeItemLabel": "Rimuovi voce",
+    "newItemDefault": "Nuova voce",
+    "defaultsRestoredToast": "Voci predefinite ripristinate.",
+    "defaultItem1": "Fornello a gas",
+    "defaultItem2": "Serratura d’ingresso",
+    "defaultItem3": "Cuociriso / bollitore",
+    "defaultItem4": "Chiavi e tessera",
+    "defaultItem5": "Finestra del balcone",
+    "statusSummary": "{done} / {total} confermati",
+    "allDoneLabel": "Tutti i {total} controlli confermati oggi",
+    "uncheckedHint": "Non controllato — tocca per confermare",
+    "justConfirmed": "Poco fa {time} confermato",
+    "todayConfirmed": "Oggi {time} confermato",
+    "photoLabel": "Foto",
+    "viewPhotoLabel": "Vedi foto",
+    "photoTakenJust": "Scattata poco fa alle {time}",
+    "photoTakenToday": "Scattata oggi alle {time}",
+    "photoSavedToast": "Foto salvata e confermata: {name}",
+    "photoRemovedToast": "Foto rimossa.",
+    "photoErrorToast": "Impossibile leggere la foto. Riprova.",
+    "midnightResetToast": "Nuovo giorno — i controlli di ieri sono stati azzerati.",
+    "resetDoneToast": "Controlli di oggi azzerati.",
+    "guideTitle": "Come si usa",
+    "guideCheck": "Tocca ogni grande scheda dopo il controllo: diventa **verde calmo** con **l’orario esatto**.",
+    "guidePhoto": "Tocca **Foto** per salvare una foto rassicurante **solo in questo browser** (mai nella galleria).",
+    "guideMidnight": "Tutto si **azzera automaticamente dopo mezzanotte** per non confondere i giorni.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsLabel": "Altre app di TaiOne (apre una nuova scheda)",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "errorNotice": "Qualcosa è andato storto. Puoi ricaricare o ripristinare le impostazioni.",
+    "errorReset": "Ripristina e ricarica",
+    "errorReload": "Ricarica"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Проверка дома перед сном",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка и настройки",
+    "close": "Закрыть",
+    "share": "Поделиться",
+    "shareCopied": "Ссылка скопирована.",
+    "shareManual": "Скопируйте ссылку:",
+    "resetAll": "Сбросить за сегодня",
+    "resetConfirmTitle": "Сбросить сегодняшние отметки?",
+    "resetConfirmBody": "Будут удалены все сегодняшние отметки и временные фото.",
+    "cancel": "Оставить",
+    "confirmReset": "Да, сбросить",
+    "retakePhoto": "Переснять",
+    "deletePhoto": "Удалить фото",
+    "customItemsTitle": "Пункты проверки (3–5)",
+    "customItemsHint": "Родные могут изменить или добавить пункты здесь.",
+    "addItem": "Добавить пункт",
+    "restoreDefaults": "Сбросить список",
+    "itemPlaceholder": "Название пункта",
+    "removeItemLabel": "Удалить пункт",
+    "newItemDefault": "Новый пункт",
+    "defaultsRestoredToast": "Список по умолчанию восстановлен.",
+    "defaultItem1": "Газовая плита",
+    "defaultItem2": "Входной замок",
+    "defaultItem3": "Мультиварка / чайник",
+    "defaultItem4": "Ключи и проездной",
+    "defaultItem5": "Окно балкона",
+    "statusSummary": "Проверено {done} / {total}",
+    "allDoneLabel": "Все {total} пунктов подтверждены",
+    "uncheckedHint": "Не проверено — нажмите для отметки",
+    "justConfirmed": "Только что {time} проверено",
+    "todayConfirmed": "Сегодня {time} проверено",
+    "photoLabel": "Фото",
+    "viewPhotoLabel": "Открыть фото",
+    "photoTakenJust": "Снято только что в {time}",
+    "photoTakenToday": "Снято сегодня в {time}",
+    "photoSavedToast": "Фото сохранено и отмечено: {name}",
+    "photoRemovedToast": "Фото удалено.",
+    "photoErrorToast": "Не удалось открыть фото. Попробуйте снова.",
+    "midnightResetToast": "Наступил новый день — вчерашние отметки очищены.",
+    "resetDoneToast": "Сегодняшние отметки сброшены.",
+    "guideTitle": "Как пользоваться",
+    "guideCheck": "Нажмите на большую карточку после проверки — она станет **спокойно-зелёной** с **точным временем**.",
+    "guidePhoto": "Кнопка **Фото** сохраняет снимок **только в этом браузере** (без сохранения в галерею телефона).",
+    "guideMidnight": "После полуночи всё **сбрасывается автоматически**, чтобы не путать дни.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "moreAppsLabel": "Другие приложения TaiOne (открывается в новой вкладке)",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "errorNotice": "Произошла ошибка. Перезагрузите страницу или сбросьте настройки.",
+    "errorReset": "Сбросить и перезагрузить",
+    "errorReload": "Перезагрузить"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Ev güvenlik kontrolü",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım ve Ayarlar",
+    "close": "Kapat",
+    "share": "Uygulamayı paylaş",
+    "shareCopied": "Bağlantı kopyalandı.",
+    "shareManual": "Bağlantıyı kopyalayın:",
+    "resetAll": "Bugünü sıfırla",
+    "resetConfirmTitle": "Bugünkü kayıtlar sıfırlansın mı?",
+    "resetConfirmBody": "Bugünkü tüm onaylar ve geçici fotoğraflar temizlenir.",
+    "cancel": "Kalsın",
+    "confirmReset": "Evet, sıfırla",
+    "retakePhoto": "Yeniden çek",
+    "deletePhoto": "Fotoğrafı sil",
+    "customItemsTitle": "Kontrol maddeleri (3–5)",
+    "customItemsHint": "Aile üyeleri buradan madde adlarını düzenleyebilir.",
+    "addItem": "Madde ekle",
+    "restoreDefaults": "Varsayılanlara dön",
+    "itemPlaceholder": "Madde adı",
+    "removeItemLabel": "Maddeyi sil",
+    "newItemDefault": "Yeni madde",
+    "defaultsRestoredToast": "Varsayılan maddeler geri yüklendi.",
+    "defaultItem1": "Gazlı ocak",
+    "defaultItem2": "Dış kapı kilidi",
+    "defaultItem3": "Pirinç pişirici / su ısıtıcı",
+    "defaultItem4": "Anahtarlar ve kart",
+    "defaultItem5": "Balkon penceresi",
+    "statusSummary": "{done} / {total} onaylandı",
+    "allDoneLabel": "Bugün {total} madde onaylandı",
+    "uncheckedHint": "Henüz onaylanmadı — dokunun",
+    "justConfirmed": "Az önce {time} onaylandı",
+    "todayConfirmed": "Bugün {time} onaylandı",
+    "photoLabel": "Fotoğraf",
+    "viewPhotoLabel": "Fotoğrafa bak",
+    "photoTakenJust": "Az önce {time} saatinde çekildi",
+    "photoTakenToday": "Bugün {time} saatinde çekildi",
+    "photoSavedToast": "Fotoğraf kaydedildi ve onaylandı: {name}",
+    "photoRemovedToast": "Fotoğraf silindi.",
+    "photoErrorToast": "Fotoğraf okunamadı. Lütfen tekrar deneyin.",
+    "midnightResetToast": "Yeni gün — dünkü kayıtlar otomatik temizlendi.",
+    "resetDoneToast": "Bugünkü kayıtlar sıfırlandı.",
+    "guideTitle": "Nasıl kullanılır",
+    "guideCheck": "Kontrol ettikten sonra büyük karta dokunun; **sakin yeşil** renge döner ve **onay saatini** gösterir.",
+    "guidePhoto": "**Fotoğraf** ile **yalnızca bu tarayıcıda** saklanan bir fotoğraf çekebilirsiniz (telefon albümüne kaydolmaz).",
+    "guideMidnight": "Dünkü kayıtlarla karışmaması için her gece yarısından sonra **otomatik sıfırlanır**.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "moreAppsLabel": "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "errorNotice": "Bir hata oluştu. Yeniden yükleyebilir veya yerel ayarları sıfırlayabilirsiniz.",
+    "errorReset": "Sıfırla ve yeniden yükle",
+    "errorReload": "Yeniden yükle"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "فحص أمان المنزل",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة والإعدادات",
+    "close": "إغلاق",
+    "share": "مشاركة هذا التطبيق",
+    "shareCopied": "تم نسخ الرابط.",
+    "shareManual": "انسخ الرابط:",
+    "resetAll": "إعادة ضبط اليوم",
+    "resetConfirmTitle": "إعادة ضبط سجلات اليوم؟",
+    "resetConfirmBody": "سيتم مسح جميع التأكيدات والصور المؤقتة لليوم.",
+    "cancel": "الإبقاء",
+    "confirmReset": "نعم، إعادة الضبط",
+    "retakePhoto": "إعادة التصوير",
+    "deletePhoto": "حذف الصورة",
+    "customItemsTitle": "عناصر الفحص (3–5)",
+    "customItemsHint": "يمكن للعائلة تعديل أسماء العناصر أو إضافتها هنا.",
+    "addItem": "إضافة عنصر",
+    "restoreDefaults": "استعادة الافتراضي",
+    "itemPlaceholder": "اسم العنصر",
+    "removeItemLabel": "حذف العنصر",
+    "newItemDefault": "عنصر جديد",
+    "defaultsRestoredToast": "تمت استعادة العناصر الافتراضية.",
+    "defaultItem1": "موقد الغاز",
+    "defaultItem2": "قفل الباب الرئيسي",
+    "defaultItem3": "الغلاية / جهاز الأرز",
+    "defaultItem4": "المفاتيح والبطاقة",
+    "defaultItem5": "نافذة الشرفة",
+    "statusSummary": "تم تأكيد {done} / {total}",
+    "allDoneLabel": "تم تأكيد جميع العناصر ({total}) اليوم",
+    "uncheckedHint": "لم يتم التأكيد بعد — المس للتأكيد",
+    "justConfirmed": "الآن {time} تم التأكيد",
+    "todayConfirmed": "اليوم {time} تم التأكيد",
+    "photoLabel": "صورة",
+    "viewPhotoLabel": "عرض الصورة",
+    "photoTakenJust": "التُقطت الآن الساعة {time}",
+    "photoTakenToday": "التُقطت اليوم الساعة {time}",
+    "photoSavedToast": "تم حفظ الصورة والتأكيد: {name}",
+    "photoRemovedToast": "تمت إزالة الصورة.",
+    "photoErrorToast": "تعذّرت قراءة الصورة. حاول مجددًا.",
+    "midnightResetToast": "يوم جديد — تم مسح سجلات الأمس تلقائيًا.",
+    "resetDoneToast": "تمت إعادة ضبط سجلات اليوم.",
+    "guideTitle": "طريقة الاستخدام",
+    "guideCheck": "المس البطاقة الكبيرة بعد الفحص لتتحول إلى **الأخضر الهادئ** مع **الوقت الدقيق**.",
+    "guidePhoto": "المس **صورة** لحفظ لقطة طمأنة **داخل هذا المتصفح فقط** دون حفظها في ألبوم الهاتف.",
+    "guideMidnight": "تُمسح سجلات وصور الأمس **تلقائيًا بعد منتصف الليل** لتفادي الخلط بين الأيام.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "moreAppsLabel": "المزيد من تطبيقات TaiOne (يفتح في علامة تبويب جديدة)",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "errorNotice": "حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة الضبط.",
+    "errorReset": "إعادة الضبط والتحميل",
+    "errorReload": "إعادة التحميل"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "घर सुरक्षा जाँच",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता व सेटिंग्स",
+    "close": "बंद करें",
+    "share": "यह ऐप साझा करें",
+    "shareCopied": "लिंक कॉपी हो गया।",
+    "shareManual": "लिंक कॉपी करें:",
+    "resetAll": "आज का रीसेट करें",
+    "resetConfirmTitle": "आज के रिकॉर्ड रीसेट करें?",
+    "resetConfirmBody": "इससे आज के सभी टिक और अस्थायी फ़ोटो साफ़ हो जाएँगे।",
+    "cancel": "रहने दें",
+    "confirmReset": "हाँ, रीसेट करें",
+    "retakePhoto": "फिर से फ़ोटो लें",
+    "deletePhoto": "फ़ोटो हटाएँ",
+    "customItemsTitle": "जाँच बिंदु (3–5)",
+    "customItemsHint": "परिवार के सदस्य यहाँ नाम बदल या जोड़ सकते हैं।",
+    "addItem": "बिंदु जोड़ें",
+    "restoreDefaults": "डिफ़ॉल्ट वापस लाएँ",
+    "itemPlaceholder": "बिंदु का नाम लिखें",
+    "removeItemLabel": "बिंदु हटाएँ",
+    "newItemDefault": "नया जाँच बिंदु",
+    "defaultsRestoredToast": "डिफ़ॉल्ट सूची बहाल हो गई।",
+    "defaultItem1": "गैस चूल्हा",
+    "defaultItem2": "मुख्य दरवाज़े का ताला",
+    "defaultItem3": "राइस कुकर / केतली",
+    "defaultItem4": "चाबियाँ व कार्ड",
+    "defaultItem5": "बालकनी की खिड़की",
+    "statusSummary": "{done} / {total} की पुष्टि",
+    "allDoneLabel": "आज सभी {total} बिंदुओं की पुष्टि हो गई",
+    "uncheckedHint": "अभी जाँच बाकी — पुष्टि के लिए टैप करें",
+    "justConfirmed": "अभी {time} को पुष्टि हुई",
+    "todayConfirmed": "आज {time} को पुष्टि हुई",
+    "photoLabel": "फ़ोटो",
+    "viewPhotoLabel": "फ़ोटो देखें",
+    "photoTakenJust": "अभी {time} बजे ली गई",
+    "photoTakenToday": "आज {time} बजे ली गई",
+    "photoSavedToast": "फ़ोटो सहेजी गई व पुष्टि हुई: {name}",
+    "photoRemovedToast": "फ़ोटो हटाई गई।",
+    "photoErrorToast": "फ़ोटो पढ़ी नहीं जा सकी। फिर प्रयास करें।",
+    "midnightResetToast": "नया दिन शुरू — कल के रिकॉर्ड साफ़ कर दिए गए।",
+    "resetDoneToast": "आज के रिकॉर्ड रीसेट हो गए।",
+    "guideTitle": "उपयोग कैसे करें",
+    "guideCheck": "जाँच के बाद बड़े कार्ड पर टैप करें; वह **शांत हरे** रंग का होकर **सही समय** दिखाएगा।",
+    "guidePhoto": "**फ़ोटो** से **केवल इसी ब्राउज़र में** तसल्ली के लिए फ़ोटो रखें (फ़ोन एल्बम में नहीं जाती)।",
+    "guideMidnight": "अन्य दिनों से भ्रम न हो, इसके लिए हर रात **अपने-आप रीसेट** होता है।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "moreAppsLabel": "TaiOne के अन्य ऐप (नए टैब में खुलता है)",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "errorNotice": "कुछ गड़बड़ हुई। आप रीलोड या रीसेट कर सकते हैं।",
+    "errorReset": "रीसेट व रीलोड",
+    "errorReload": "रीलोड"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "বাড়ি নিরাপত্তা যাচাই",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা ও সেটিংস",
+    "close": "বন্ধ করুন",
+    "share": "এই অ্যাপটি শেয়ার করুন",
+    "shareCopied": "লিংক কপি হয়েছে।",
+    "shareManual": "লিংক কপি করুন:",
+    "resetAll": "আজকেরটা রিসেট করুন",
+    "resetConfirmTitle": "আজকের সব তথ্য মুছে ফেলবেন?",
+    "resetConfirmBody": "এতে আজকের সব টিকচিহ্ন ও অস্থায়ী ছবি মুছে যাবে।",
+    "cancel": "থাকুক",
+    "confirmReset": "হ্যাঁ, রিসেট করুন",
+    "retakePhoto": "আবার ছবি তুলুন",
+    "deletePhoto": "ছবি সরান",
+    "customItemsTitle": "যাচাইয়ের তালিকা (৩–৫টি)",
+    "customItemsHint": "পরিবারের সদস্যরা এখানে নাম বদলাতে বা যোগ করতে পারেন।",
+    "addItem": "আইটেম যোগ করুন",
+    "restoreDefaults": "আগের তালিকা ফেরান",
+    "itemPlaceholder": "আইটেমের নাম",
+    "removeItemLabel": "আইটেম সরান",
+    "newItemDefault": "নতুন আইটেম",
+    "defaultsRestoredToast": "আগের তালিকা ফিরে এসেছে।",
+    "defaultItem1": "গ্যাসের চুলা",
+    "defaultItem2": "সদর দরজার তালা",
+    "defaultItem3": "রাইস কুকার / কেটলি",
+    "defaultItem4": "চাবি ও কার্ড",
+    "defaultItem5": "বারান্দার জানালা",
+    "statusSummary": "{done} / {total} নিশ্চিত হয়েছে",
+    "allDoneLabel": "আজ সব {total}টি বিষয় নিশ্চিত হয়েছে",
+    "uncheckedHint": "এখনও যাচাই হয়নি — চাপ দিন",
+    "justConfirmed": "এইমাত্র {time} নিশ্চিত",
+    "todayConfirmed": "আজ {time} নিশ্চিত",
+    "photoLabel": "ছবি",
+    "viewPhotoLabel": "ছবি দেখুন",
+    "photoTakenJust": "এইমাত্র {time}-এ তোলা",
+    "photoTakenToday": "আজ {time}-এ তোলা",
+    "photoSavedToast": "ছবি সংরক্ষিত ও নিশ্চিত: {name}",
+    "photoRemovedToast": "ছবি সরানো হয়েছে।",
+    "photoErrorToast": "ছবি পড়া যায়নি। আবার চেষ্টা করুন।",
+    "midnightResetToast": "নতুন দিন — গতকালের তথ্য স্বয়ংক্রিয়ভাবে মুছে গেছে।",
+    "resetDoneToast": "আজকের তথ্য রিসেট হয়েছে।",
+    "guideTitle": "ব্যবহারবিধি",
+    "guideCheck": "যাচাইয়ের পর বড় কার্ডে চাপ দিন; এটি **শান্ত সবুজ** হয়ে **সঠিক সময়** দেখাবে।",
+    "guidePhoto": "**ছবি** বোতামে **শুধু এই ব্রাউজারে** নিশ্চিন্তির ছবি রাখুন (ফোনের গ্যালারিতে যাবে না)।",
+    "guideMidnight": "গতকালের সাথে যেন গুলিয়ে না যায়, তাই মধ্যরাতের পর সব **স্বয়ংক্রিয়ভাবে রিসেট** হয়।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "moreAppsLabel": "TaiOne-এর আরও অ্যাপ (নতুন ট্যাবে খুলবে)",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "errorNotice": "কিছু ভুল হয়েছে। রিলোড বা রিসেট করতে পারেন।",
+    "errorReset": "রিসেট ও রিলোড",
+    "errorReload": "রিলোড"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Cek aman sebelum pergi",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan & Pengaturan",
+    "close": "Tutup",
+    "share": "Bagikan aplikasi ini",
+    "shareCopied": "Tautan disalin.",
+    "shareManual": "Salin tautan:",
+    "resetAll": "Reset hari ini",
+    "resetConfirmTitle": "Reset catatan hari ini?",
+    "resetConfirmBody": "Semua centang dan foto sementara hari ini akan dihapus.",
+    "cancel": "Simpan dulu",
+    "confirmReset": "Ya, reset",
+    "retakePhoto": "Foto ulang",
+    "deletePhoto": "Hapus foto",
+    "customItemsTitle": "Daftar periksa (3–5)",
+    "customItemsHint": "Keluarga dapat mengubah atau menambah item di sini.",
+    "addItem": "Tambah item",
+    "restoreDefaults": "Kembalikan bawaan",
+    "itemPlaceholder": "Nama item",
+    "removeItemLabel": "Hapus item",
+    "newItemDefault": "Item baru",
+    "defaultsRestoredToast": "Item bawaan dikembalikan.",
+    "defaultItem1": "Kompor gas",
+    "defaultItem2": "Kunci pintu depan",
+    "defaultItem3": "Penanak nasi / ketel",
+    "defaultItem4": "Kunci & kartu",
+    "defaultItem5": "Jendela balkon",
+    "statusSummary": "{done} / {total} dikonfirmasi",
+    "allDoneLabel": "Semua {total} item dikonfirmasi hari ini",
+    "uncheckedHint": "Belum dicek — ketuk untuk konfirmasi",
+    "justConfirmed": "Baru saja {time} dikonfirmasi",
+    "todayConfirmed": "Hari ini {time} dikonfirmasi",
+    "photoLabel": "Foto",
+    "viewPhotoLabel": "Lihat foto",
+    "photoTakenJust": "Diambil barusan pukul {time}",
+    "photoTakenToday": "Diambil hari ini pukul {time}",
+    "photoSavedToast": "Foto disimpan dan dikonfirmasi: {name}",
+    "photoRemovedToast": "Foto dihapus.",
+    "photoErrorToast": "Foto tidak dapat dibaca. Silakan coba lagi.",
+    "midnightResetToast": "Hari baru — catatan kemarin otomatis dibersihkan.",
+    "resetDoneToast": "Catatan hari ini direset.",
+    "guideTitle": "Cara pakai",
+    "guideCheck": "Ketuk kartu besar setelah memeriksa. Kartu berubah menjadi **hijau tenang** dengan **jam konfirmasi**.",
+    "guidePhoto": "Ketuk **Foto** untuk menyimpan foto penenang **hanya di browser ini** (tidak masuk ke galeri ponsel).",
+    "guideMidnight": "Semua catatan **otomatis reset setelah tengah malam** agar tidak tertukar dengan hari kemarin.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "moreAppsLabel": "Aplikasi TaiOne lainnya (buka di tab baru)",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "errorNotice": "Terjadi kesalahan. Anda dapat memuat ulang atau mereset setelan lokal.",
+    "errorReset": "Reset & muat ulang",
+    "errorReload": "Muat ulang"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Kiểm tra an toàn nhà",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn & Cài đặt",
+    "close": "Đóng",
+    "share": "Chia sẻ ứng dụng này",
+    "shareCopied": "Đã sao chép liên kết.",
+    "shareManual": "Sao chép liên kết:",
+    "resetAll": "Đặt lại hôm nay",
+    "resetConfirmTitle": "Đặt lại ghi nhận hôm nay?",
+    "resetConfirmBody": "Thao tác này xóa mọi dấu xác nhận và ảnh tạm của hôm nay.",
+    "cancel": "Giữ lại",
+    "confirmReset": "Có, đặt lại",
+    "retakePhoto": "Chụp lại",
+    "deletePhoto": "Xóa ảnh",
+    "customItemsTitle": "Mục kiểm tra (3–5)",
+    "customItemsHint": "Người thân có thể sửa tên hoặc thêm mục tại đây.",
+    "addItem": "Thêm mục",
+    "restoreDefaults": "Khôi phục mặc định",
+    "itemPlaceholder": "Tên mục kiểm tra",
+    "removeItemLabel": "Xóa mục",
+    "newItemDefault": "Mục mới",
+    "defaultsRestoredToast": "Đã khôi phục danh sách mặc định.",
+    "defaultItem1": "Bếp ga",
+    "defaultItem2": "Khóa cửa chính",
+    "defaultItem3": "Nồi cơm / ấm điện",
+    "defaultItem4": "Chìa khóa & thẻ xe",
+    "defaultItem5": "Cửa sổ ban công",
+    "statusSummary": "Đã xác nhận {done} / {total}",
+    "allDoneLabel": "Đã xác nhận đủ {total} mục hôm nay",
+    "uncheckedHint": "Chưa kiểm tra — chạm để xác nhận",
+    "justConfirmed": "Vừa xong {time} đã xác nhận",
+    "todayConfirmed": "Hôm nay {time} đã xác nhận",
+    "photoLabel": "Chụp ảnh",
+    "viewPhotoLabel": "Xem ảnh",
+    "photoTakenJust": "Chụp vừa xong lúc {time}",
+    "photoTakenToday": "Chụp hôm nay lúc {time}",
+    "photoSavedToast": "Đã lưu ảnh và xác nhận: {name}",
+    "photoRemovedToast": "Đã xóa ảnh.",
+    "photoErrorToast": "Không đọc được ảnh. Vui lòng thử lại.",
+    "midnightResetToast": "Ngày mới — đã tự động xóa ghi nhận hôm qua.",
+    "resetDoneToast": "Đã đặt lại ghi nhận hôm nay.",
+    "guideTitle": "Cách sử dụng",
+    "guideCheck": "Chạm thẻ lớn sau khi kiểm tra: thẻ chuyển **xanh dịu** kèm **giờ xác nhận**.",
+    "guidePhoto": "Chạm **Chụp ảnh** để lưu ảnh yên tâm **chỉ trong trình duyệt này** (không lưu vào thư viện ảnh máy).",
+    "guideMidnight": "Mọi mục **tự đặt lại sau nửa đêm** để không nhầm với hôm qua.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "moreApps": "Xem thêm ứng dụng của TaiOne ↗",
+    "moreAppsLabel": "Xem thêm ứng dụng của TaiOne (mở thẻ mới)",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "errorNotice": "Đã xảy ra lỗi. Bạn có thể tải lại hoặc đặt lại cài đặt.",
+    "errorReset": "Đặt lại & tải lại",
+    "errorReload": "Tải lại"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "เช็กความปลอดภัยก่อนนอน",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้และการตั้งค่า",
+    "close": "ปิด",
+    "share": "แชร์แอปนี้",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareManual": "คัดลอกลิงก์:",
+    "resetAll": "รีเซ็ตวันนี้",
+    "resetConfirmTitle": "รีเซ็ตบันทึกของวันนี้ไหม?",
+    "resetConfirmBody": "การทำเครื่องหมายและรูปถ่ายชั่วคราวของวันนี้จะถูกล้างทั้งหมด",
+    "cancel": "เก็บไว้",
+    "confirmReset": "ใช่ รีเซ็ตเลย",
+    "retakePhoto": "ถ่ายใหม่",
+    "deletePhoto": "ลบรูป",
+    "customItemsTitle": "รายการตรวจเช็ก (3–5 รายการ)",
+    "customItemsHint": "ครอบครัวสามารถแก้ไขชื่อหรือเพิ่มรายการได้ที่นี่",
+    "addItem": "เพิ่มรายการ",
+    "restoreDefaults": "คืนค่าเริ่มต้น",
+    "itemPlaceholder": "ชื่อรายการ",
+    "removeItemLabel": "ลบรายการ",
+    "newItemDefault": "รายการใหม่",
+    "defaultsRestoredToast": "คืนค่ารายการเริ่มต้นแล้ว",
+    "defaultItem1": "เตาแก๊ส",
+    "defaultItem2": "ล็อกประตูหน้าบ้าน",
+    "defaultItem3": "หม้อหุงข้าว / กาน้ำร้อน",
+    "defaultItem4": "กุญแจและบัตรโดยสาร",
+    "defaultItem5": "หน้าต่างระเบียง",
+    "statusSummary": "เช็กแล้ว {done} / {total} รายการ",
+    "allDoneLabel": "วันนี้เช็กครบทั้ง {total} รายการแล้ว",
+    "uncheckedHint": "ยังไม่เช็ก — แตะเพื่อยืนยัน",
+    "justConfirmed": "เมื่อสักครู่ {time} เช็กแล้ว",
+    "todayConfirmed": "วันนี้ {time} เช็กแล้ว",
+    "photoLabel": "ถ่ายรูป",
+    "viewPhotoLabel": "ดูรูป",
+    "photoTakenJust": "ถ่ายเมื่อสักครู่เวลา {time}",
+    "photoTakenToday": "ถ่ายวันนี้เวลา {time}",
+    "photoSavedToast": "บันทึกรูปและยืนยันแล้ว: {name}",
+    "photoRemovedToast": "ลบรูปแล้ว",
+    "photoErrorToast": "ไม่สามารถอ่านรูปภาพได้ โปรดลองอีกครั้ง",
+    "midnightResetToast": "ขึ้นวันใหม่ — ล้างบันทึกเมื่อวานอัตโนมัติแล้ว",
+    "resetDoneToast": "รีเซ็ตบันทึกวันนี้แล้ว",
+    "guideTitle": "วิธีใช้งาน",
+    "guideCheck": "แตะการ์ดใหญ่หลังตรวจเช็ก การ์ดจะเปลี่ยนเป็น**สีเขียวสบายตา**พร้อม**เวลาที่ยืนยัน**",
+    "guidePhoto": "แตะ**ถ่ายรูป**เพื่อเก็บรูปไว้ดูให้สบายใจ **เก็บเฉพาะในเบราว์เซอร์นี้เท่านั้น** (ไม่บันทึกลงอัลบั้มเครื่อง)",
+    "guideMidnight": "หลังเที่ยงคืนระบบจะ**รีเซ็ตอัตโนมัติ**เพื่อไม่ให้สับสนกับของเมื่อวาน",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
+    "moreAppsLabel": "แอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "errorNotice": "เกิดข้อผิดพลาด คุณสามารถโหลดซ้ำหรือรีเซ็ตการตั้งค่าได้",
+    "errorReset": "รีเซ็ตและโหลดซ้ำ",
+    "errorReload": "โหลดซ้ำ"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const SCHEMA_VERSION = 1;
+const MIN_ITEMS = 3;
+const MAX_ITEMS = 5;
+const MAX_PHOTO_PX = 800;
+const JUST_NOW_MS = 10 * 60 * 1000;
+const DEFAULT_SLOTS = ['defaultItem1', 'defaultItem2', 'defaultItem3', 'defaultItem4'];
+
+function localDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatClock(ts) {
+  const date = new Date(ts);
+  const h = String(date.getHours()).padStart(2, '0');
+  const m = String(date.getMinutes()).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+function createDefaultItems() {
+  return DEFAULT_SLOTS.map((defaultKey, index) => ({
+    id: `item-${index + 1}`,
+    defaultKey,
+    customLabel: null,
+    checked: false,
+    checkedAt: null
+  }));
+}
+
+function createFreshState(now = Date.now()) {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    dateKey: localDateKey(new Date(now)),
+    items: createDefaultItems()
+  };
+}
+
+function sanitizeLabel(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim().slice(0, 24);
+  return trimmed || null;
+}
+
+function restoreState(raw, now = Date.now()) {
+  const today = localDateKey(new Date(now));
+  if (!raw || typeof raw !== 'string') return createFreshState(now);
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return createFreshState(now);
+    if (parsed.schemaVersion !== undefined && parsed.schemaVersion !== SCHEMA_VERSION) {
+      return createFreshState(now);
+    }
+    const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+    if (rawItems.length < MIN_ITEMS || rawItems.length > MAX_ITEMS) {
+      return createFreshState(now);
+    }
+    const sameDay = parsed.dateKey === today;
+    const seenIds = new Set();
+    const items = [];
+    for (let i = 0; i < rawItems.length; i++) {
+      const entry = rawItems[i];
+      if (!entry || typeof entry !== 'object') return createFreshState(now);
+      const id = typeof entry.id === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(entry.id) && !seenIds.has(entry.id)
+        ? entry.id
+        : `item-${i + 1}`;
+      seenIds.add(id);
+      const defaultKey = typeof entry.defaultKey === 'string' && /^defaultItem[1-5]$/.test(entry.defaultKey)
+        ? entry.defaultKey
+        : null;
+      const customLabel = sanitizeLabel(entry.customLabel);
+      if (!defaultKey && !customLabel) {
+        return createFreshState(now);
+      }
+      const checked = sameDay && Boolean(entry.checked);
+      const checkedAt = checked && Number.isSafeInteger(entry.checkedAt) && entry.checkedAt > 0
+        ? entry.checkedAt
+        : null;
+      items.push({
+        id,
+        defaultKey,
+        customLabel,
+        checked: Boolean(checked && checkedAt !== null),
+        checkedAt
+      });
+    }
+    return { schemaVersion: SCHEMA_VERSION, dateKey: today, items };
+  } catch {
+    return createFreshState(now);
+  }
+}
+
+function reconcileDay(state, now = Date.now()) {
+  const today = localDateKey(new Date(now));
+  if (state.dateKey === today) return { state, rolledOver: false };
+  return {
+    rolledOver: true,
+    state: {
+      schemaVersion: SCHEMA_VERSION,
+      dateKey: today,
+      items: state.items.map(item => ({
+        ...item,
+        checked: false,
+        checkedAt: null
+      }))
+    }
+  };
+}
+
+function toggleItem(state, id, now = Date.now()) {
+  const today = localDateKey(new Date(now));
+  const items = state.items.map(item => {
+    if (item.id !== id) return item;
+    if (item.checked) return { ...item, checked: false, checkedAt: null };
+    return { ...item, checked: true, checkedAt: now };
+  });
+  return { schemaVersion: SCHEMA_VERSION, dateKey: today, items };
+}
+
+function markItemChecked(state, id, now = Date.now()) {
+  const today = localDateKey(new Date(now));
+  const items = state.items.map(item => {
+    if (item.id !== id) return item;
+    return { ...item, checked: true, checkedAt: now };
+  });
+  return { schemaVersion: SCHEMA_VERSION, dateKey: today, items };
+}
+
+function resetAllChecks(state, now = Date.now()) {
+  const today = localDateKey(new Date(now));
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    dateKey: today,
+    items: state.items.map(item => ({ ...item, checked: false, checkedAt: null }))
+  };
+}
+
+function addChecklistItem(state, fallbackLabel) {
+  if (state.items.length >= MAX_ITEMS) return state;
+  const usedIds = new Set(state.items.map(item => item.id));
+  let n = 1;
+  while (usedIds.has(`item-${n}`)) n++;
+  const nextId = `item-${n}`;
+  const hasDefault5 = state.items.some(item => item.defaultKey === 'defaultItem5');
+  const newItem = hasDefault5
+    ? { id: nextId, defaultKey: null, customLabel: sanitizeLabel(fallbackLabel) || 'Check', checked: false, checkedAt: null }
+    : { id: nextId, defaultKey: 'defaultItem5', customLabel: null, checked: false, checkedAt: null };
+  return { ...state, items: [...state.items, newItem] };
+}
+
+function removeChecklistItem(state, id) {
+  if (state.items.length <= MIN_ITEMS) return state;
+  const items = state.items.filter(item => item.id !== id);
+  if (items.length === state.items.length) return state;
+  return { ...state, items };
+}
+
+function updateChecklistItemLabel(state, id, label) {
+  const cleaned = sanitizeLabel(label);
+  const items = state.items.map(item => {
+    if (item.id !== id) return item;
+    if (!cleaned && item.defaultKey) return { ...item, customLabel: null };
+    return { ...item, customLabel: cleaned || item.customLabel };
+  });
+  return { ...state, items };
+}
+
+function resolveItemTitle(item, t) {
+  if (item.customLabel) return item.customLabel;
+  if (item.defaultKey && t[item.defaultKey]) return t[item.defaultKey];
+  return item.id;
+}
+
+function formatConfirmedText(checkedAt, t, now = Date.now()) {
+  const time = formatClock(checkedAt);
+  const tpl = now - checkedAt < JUST_NOW_MS ? t.justConfirmed : t.todayConfirmed;
+  return tpl.replace('{time}', time);
+}
+
+function formatPhotoMetaText(takenAt, t, now = Date.now()) {
+  const time = formatClock(takenAt);
+  const tpl = now - takenAt < JUST_NOW_MS ? t.photoTakenJust : t.photoTakenToday;
+  return tpl.replace('{time}', time);
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    SCHEMA_VERSION,
+    MIN_ITEMS,
+    MAX_ITEMS,
+    MAX_PHOTO_PX,
+    localDateKey,
+    formatClock,
+    createDefaultItems,
+    createFreshState,
+    restoreState,
+    reconcileDay,
+    toggleItem,
+    markItemChecked,
+    resetAllChecks,
+    addChecklistItem,
+    removeChecklistItem,
+    updateChecklistItemLabel,
+    resolveItemTitle,
+    formatConfirmedText,
+    formatPhotoMetaText
+  };
+}
+
+function setRichText(node, text) {
+  if (!text || !text.includes('**')) {
+    node.textContent = text || '';
+    return;
+  }
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const nodes = [];
+  for (const part of parts) {
+    if (!part) continue;
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      nodes.push(strong);
+    } else {
+      nodes.push(document.createTextNode(part));
+    }
+  }
+  node.replaceChildren(...nodes);
+}
+
+function createCheckSvg(isChecked) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 32 32');
+  svg.setAttribute('width', '32');
+  svg.setAttribute('height', '32');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add(isChecked ? 'icon-checked' : 'icon-unchecked');
+
+  const circle = document.createElementNS(ns, 'circle');
+  circle.setAttribute('cx', '16');
+  circle.setAttribute('cy', '16');
+  circle.setAttribute('r', '13');
+  circle.setAttribute('stroke', 'currentColor');
+  circle.setAttribute('stroke-width', '2.5');
+  svg.append(circle);
+
+  if (isChecked) {
+    const check = document.createElementNS(ns, 'path');
+    check.setAttribute('d', 'M10.2 16.4 14.2 20.4 22.2 12');
+    check.setAttribute('stroke', 'currentColor');
+    check.setAttribute('stroke-width', '3');
+    check.setAttribute('stroke-linecap', 'round');
+    check.setAttribute('stroke-linejoin', 'round');
+    svg.append(check);
+  }
+  return svg;
+}
+
+function createCameraSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '26');
+  svg.setAttribute('height', '26');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const body = document.createElementNS(ns, 'path');
+  body.setAttribute('d', 'M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-2h4.6l1.2 2h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5Z');
+  const lens = document.createElementNS(ns, 'circle');
+  lens.setAttribute('cx', '12');
+  lens.setAttribute('cy', '13');
+  lens.setAttribute('r', '3.5');
+  svg.append(body, lens);
+  return svg;
+}
+
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const suffix = location.protocol === 'file:' ? location.pathname : '';
+  const langKey = 'safeLockCheck.language' + suffix;
+  const stateKey = 'safeLockCheck.state.v1' + suffix;
+  const DB_NAME = 'safe-lock-check-photos';
+  const STORE_NAME = 'photos';
+
+  const language = el('language');
+  const helpDialog = el('helpDialog');
+  const resetDialog = el('resetDialog');
+  const photoDialog = el('photoDialog');
+  const checklistEl = el('checklist');
+  const todayDateEl = el('todayDate');
+  const progressTextEl = el('progressText');
+  const statusBarEl = document.querySelector('.status-bar');
+  const resetAllBtn = el('resetAll');
+  const cameraInput = el('cameraInput');
+  const customItemsListEl = el('customItemsList');
+  const addItemBtn = el('addItemBtn');
+  const restoreDefaultsBtn = el('restoreDefaultsBtn');
+  const errorBanner = el('errorBanner');
+  const toast = el('toast');
+
+  let toastTimer = 0;
+  let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  try { choice ||= matchLanguage(localStorage.getItem(langKey)); } catch {}
+
+  let state = createFreshState();
+  try { state = restoreState(localStorage.getItem(stateKey)); } catch {}
+
+  let photos = new Map();
+  let activePhotoItemId = null;
+  let dbPromise = null;
+  let idbSupported = typeof indexedDB !== 'undefined';
+
+  function showToast(message, durationMs = 2200) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.textContent = String(message ?? '');
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      if (typeof toast.hidePopover === 'function') {
+        try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      }
+    }, durationMs);
+  }
+
+  function showErrorEscape(err) {
+    const msg = typeof err === 'string' ? err : err?.message || '';
+    if (!msg || msg === 'Script error.' || /ResizeObserver loop/i.test(msg)) return;
+    if (!errorBanner) return;
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    errorBanner.hidden = false;
+  }
+
+  const prevOnError = window.onerror;
+  window.onerror = (message, source, lineno, colno, error) => {
+    if (typeof prevOnError === 'function') prevOnError(message, source, lineno, colno, error);
+    if (source && location.protocol !== 'file:' && !source.startsWith(location.origin)) return false;
+    showErrorEscape(error || message);
+    return false;
+  };
+  window.addEventListener('error', event => {
+    if (event.filename && location.protocol !== 'file:' && !event.filename.startsWith(location.origin)) return;
+    if (event.error || event.message) showErrorEscape(event.error || event.message);
+  });
+  window.addEventListener('unhandledrejection', event => {
+    if (event.reason) showErrorEscape(event.reason);
+  });
+
+  el('errorReload').onclick = () => location.assign(location.href);
+  el('errorReset').onclick = async () => {
+    try { localStorage.removeItem(stateKey); } catch {}
+    try { localStorage.removeItem(langKey); } catch {}
+    await clearAllPhotos();
+    location.assign(location.href);
+  };
+
+  function saveState() {
+    try {
+      localStorage.setItem(stateKey, JSON.stringify(state));
+    } catch {}
+  }
+
+  function openPhotosDB() {
+    if (!idbSupported) return Promise.resolve(null);
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(resolve => {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => {
+          idbSupported = false;
+          resolve(null);
+        };
+      } catch {
+        idbSupported = false;
+        resolve(null);
+      }
+    });
+    return dbPromise;
+  }
+
+  async function loadTodayPhotos(today) {
+    const db = await openPhotosDB();
+    if (!db) return;
+    try {
+      const records = await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      const validIds = new Set(state.items.map(item => item.id));
+      const staleIds = [];
+      const fresh = new Map();
+      for (const rec of records) {
+        if (rec && rec.dateKey === today && validIds.has(rec.id) && typeof rec.dataUrl === 'string') {
+          fresh.set(rec.id, rec);
+        } else if (rec?.id) {
+          staleIds.push(rec.id);
+        }
+      }
+      photos = fresh;
+      if (staleIds.length) {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        for (const id of staleIds) store.delete(id);
+      }
+    } catch {}
+  }
+
+  async function savePhotoRecord(record) {
+    photos.set(record.id, record);
+    const db = await openPhotosDB();
+    if (!db) return false;
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function deletePhotoRecord(id) {
+    photos.delete(id);
+    const db = await openPhotosDB();
+    if (!db) return;
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {}
+  }
+
+  async function clearAllPhotos() {
+    photos.clear();
+    const db = await openPhotosDB();
+    if (!db) return;
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {}
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h) throw Error('Empty image');
+          const scale = Math.min(1, MAX_PHOTO_PX / Math.max(w, h));
+          const targetW = Math.max(1, Math.round(w * scale));
+          const targetH = Math.max(1, Math.round(h * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw Error('Canvas unavailable');
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          resolve(dataUrl);
+        } catch (err) {
+          reject(err);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(Error('Image load failed'));
+      };
+      img.setAttribute('src', objectUrl);
+    });
+  }
+
+  function getLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function formatDisplayDate(code) {
+    try {
+      return new Intl.DateTimeFormat(code, {
+        month: 'numeric',
+        day: 'numeric',
+        weekday: 'short'
+      }).format(new Date());
+    } catch {
+      return state.dateKey;
+    }
+  }
+
+  function renderChecklist() {
+    const code = getLang();
+    const t = messages[code];
+    const now = Date.now();
+    const total = state.items.length;
+    const done = state.items.filter(item => item.checked).length;
+
+    todayDateEl.textContent = formatDisplayDate(code);
+    if (done === total && total > 0) {
+      progressTextEl.textContent = t.allDoneLabel.replace('{total}', String(total));
+      statusBarEl.classList.add('all-done');
+    } else {
+      progressTextEl.textContent = t.statusSummary
+        .replace('{done}', String(done))
+        .replace('{total}', String(total));
+      statusBarEl.classList.remove('all-done');
+    }
+
+    resetAllBtn.disabled = done === 0 && photos.size === 0;
+
+    const fragment = document.createDocumentFragment();
+    for (const item of state.items) {
+      const li = document.createElement('li');
+      li.className = 'check-card' + (item.checked ? ' is-checked' : '');
+
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'check-btn';
+      checkBtn.setAttribute('aria-pressed', item.checked ? 'true' : 'false');
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'check-icon';
+      iconWrap.append(createCheckSvg(false), createCheckSvg(true));
+
+      const textWrap = document.createElement('span');
+      textWrap.className = 'check-text';
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'item-title';
+      titleSpan.textContent = resolveItemTitle(item, t);
+
+      const statusSpan = document.createElement('span');
+      statusSpan.className = 'item-status';
+      statusSpan.textContent = item.checked && item.checkedAt
+        ? formatConfirmedText(item.checkedAt, t, now)
+        : t.uncheckedHint;
+
+      textWrap.append(titleSpan, statusSpan);
+      checkBtn.append(iconWrap, textWrap);
+      checkBtn.addEventListener('click', () => {
+        checkAndHandleRollover();
+        state = toggleItem(state, item.id, Date.now());
+        saveState();
+        renderChecklist();
+      });
+
+      const photoBtn = document.createElement('button');
+      photoBtn.type = 'button';
+      photoBtn.className = 'photo-btn';
+      const photo = photos.get(item.id);
+      if (photo) {
+        photoBtn.classList.add('has-photo');
+        const thumb = document.createElement('img');
+        thumb.className = 'photo-thumb';
+        thumb.alt = '';
+        thumb.setAttribute('src', photo.dataUrl);
+        const label = document.createElement('span');
+        label.textContent = t.viewPhotoLabel;
+        photoBtn.append(thumb, label);
+        photoBtn.setAttribute('aria-label', `${resolveItemTitle(item, t)} — ${t.viewPhotoLabel}`);
+      } else {
+        const label = document.createElement('span');
+        label.textContent = t.photoLabel;
+        photoBtn.append(createCameraSvg(), label);
+        photoBtn.setAttribute('aria-label', `${resolveItemTitle(item, t)} — ${t.photoLabel}`);
+      }
+
+      photoBtn.addEventListener('click', () => {
+        checkAndHandleRollover();
+        const currentPhoto = photos.get(item.id);
+        if (currentPhoto) {
+          openPhotoDialog(item, currentPhoto);
+        } else {
+          triggerCameraForItem(item.id);
+        }
+      });
+
+      li.append(checkBtn, photoBtn);
+      fragment.append(li);
+    }
+    checklistEl.replaceChildren(fragment);
+  }
+
+  function renderCustomItemsEditor() {
+    const t = messages[getLang()];
+    const fragment = document.createDocumentFragment();
+    const canRemove = state.items.length > MIN_ITEMS;
+    for (const item of state.items) {
+      const row = document.createElement('div');
+      row.className = 'custom-item-row';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'custom-item-input';
+      input.maxLength = 24;
+      input.value = resolveItemTitle(item, t);
+      input.placeholder = t.itemPlaceholder;
+      input.setAttribute('aria-label', t.itemPlaceholder);
+      input.addEventListener('change', () => {
+        state = updateChecklistItemLabel(state, item.id, input.value);
+        saveState();
+        renderChecklist();
+        renderCustomItemsEditor();
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'custom-remove-btn';
+      removeBtn.textContent = '×';
+      removeBtn.disabled = !canRemove;
+      removeBtn.setAttribute('aria-label', t.removeItemLabel);
+      removeBtn.addEventListener('click', () => {
+        if (state.items.length <= MIN_ITEMS) return;
+        state = removeChecklistItem(state, item.id);
+        deletePhotoRecord(item.id);
+        saveState();
+        renderChecklist();
+        renderCustomItemsEditor();
+      });
+
+      row.append(input, removeBtn);
+      fragment.append(row);
+    }
+    customItemsListEl.replaceChildren(fragment);
+    addItemBtn.disabled = state.items.length >= MAX_ITEMS;
+  }
+
+  function openPhotoDialog(item, photo) {
+    const t = messages[getLang()];
+    activePhotoItemId = item.id;
+    const itemTitle = resolveItemTitle(item, t);
+    el('photoTitle').textContent = itemTitle;
+    el('photoMeta').textContent = formatPhotoMetaText(photo.takenAt, t, Date.now());
+    const preview = el('photoPreview');
+    preview.alt = itemTitle;
+    preview.setAttribute('src', photo.dataUrl);
+    photoDialog.showModal();
+  }
+
+  function triggerCameraForItem(itemId) {
+    activePhotoItemId = itemId;
+    cameraInput.value = '';
+    cameraInput.click();
+  }
+
+  function checkAndHandleRollover(notifyIfRolled = true) {
+    const { state: nextState, rolledOver } = reconcileDay(state, Date.now());
+    if (!rolledOver) return false;
+    state = nextState;
+    saveState();
+    clearAllPhotos();
+    renderChecklist();
+    if (notifyIfRolled) {
+      showToast(messages[getLang()].midnightResetToast, 2600);
+    }
+    return true;
+  }
+
+  function translate() {
+    const code = getLang();
+    const t = messages[code];
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+    language.options[0].textContent = t.auto;
+    language.value = choice || 'auto';
+    for (const id of ['language', 'help', 'close', 'photoClose']) {
+      el(id).setAttribute('aria-label', t[id === 'photoClose' ? 'close' : id]);
+    }
+    el('moreApps').setAttribute('aria-label', t.moreAppsLabel);
+    for (const node of document.querySelectorAll('[data-text]')) {
+      setRichText(node, t[node.dataset.text]);
+    }
+    const fb = el('feedback');
+    if (fb) {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'safe-lock-check', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+    renderChecklist();
+    renderCustomItemsEditor();
+  }
+
+  el('version').textContent = RELEASE + ' · Beta';
+  language.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    language.add(new Option(text.name, code));
+  }
+
+  language.onchange = () => {
+    choice = matchLanguage(language.value);
+    try {
+      if (choice) localStorage.setItem(langKey, choice);
+      else localStorage.removeItem(langKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+
+  el('help').onclick = () => {
+    renderCustomItemsEditor();
+    helpDialog.showModal();
+  };
+
+  el('share').onclick = async () => {
+    const code = getLang();
+    const t = messages[code];
+    const url = 'https://peterkuo.github.io/safe-lock-check/' + (choice ? '?lang=' + encodeURIComponent(choice) : '');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t.appTitle, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    showToast(t.shareManual + ' ' + url, 3600);
+  };
+
+  addItemBtn.onclick = () => {
+    const t = messages[getLang()];
+    state = addChecklistItem(state, t.newItemDefault);
+    saveState();
+    renderChecklist();
+    renderCustomItemsEditor();
+  };
+
+  restoreDefaultsBtn.onclick = () => {
+    state = {
+      schemaVersion: SCHEMA_VERSION,
+      dateKey: localDateKey(new Date()),
+      items: createDefaultItems()
+    };
+    saveState();
+    clearAllPhotos();
+    renderChecklist();
+    renderCustomItemsEditor();
+    showToast(messages[getLang()].defaultsRestoredToast);
+  };
+
+  resetAllBtn.onclick = () => {
+    resetDialog.showModal();
+  };
+
+  el('resetCancel').onclick = () => {
+    resetDialog.close();
+  };
+
+  el('resetConfirm').onclick = async () => {
+    state = resetAllChecks(state, Date.now());
+    saveState();
+    await clearAllPhotos();
+    resetDialog.close();
+    renderChecklist();
+    showToast(messages[getLang()].resetDoneToast);
+  };
+
+  el('retakePhoto').onclick = () => {
+    if (!activePhotoItemId) return;
+    photoDialog.close();
+    triggerCameraForItem(activePhotoItemId);
+  };
+
+  el('deletePhoto').onclick = async () => {
+    if (!activePhotoItemId) return;
+    const targetId = activePhotoItemId;
+    photoDialog.close();
+    await deletePhotoRecord(targetId);
+    renderChecklist();
+    showToast(messages[getLang()].photoRemovedToast);
+  };
+
+  el('photoDone').onclick = () => {
+    photoDialog.close();
+  };
+
+  cameraInput.addEventListener('change', async () => {
+    const file = cameraInput.files?.[0];
+    const targetId = activePhotoItemId;
+    cameraInput.value = '';
+    if (!file || !targetId) return;
+    const t = messages[getLang()];
+    try {
+      const dataUrl = await compressImageFile(file);
+      const now = Date.now();
+      const today = localDateKey(new Date(now));
+      await savePhotoRecord({ id: targetId, dataUrl, takenAt: now, dateKey: today });
+      state = markItemChecked(state, targetId, now);
+      saveState();
+      renderChecklist();
+      const item = state.items.find(entry => entry.id === targetId);
+      const itemName = item ? resolveItemTitle(item, t) : '';
+      showToast(t.photoSavedToast.replace('{name}', itemName), 2400);
+    } catch {
+      showToast(t.photoErrorToast, 2600);
+    }
+  });
+
+  window.addEventListener('languagechange', () => { if (!choice) translate(); });
+  window.addEventListener('keydown', event => {
+    if (!event.defaultPrevented && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        event.key === '?' && !/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName || '')) {
+      event.preventDefault();
+      if (helpDialog.open) helpDialog.close();
+      else {
+        renderCustomItemsEditor();
+        helpDialog.showModal();
+      }
+    }
+  });
+
+  const rolloverTimer = setInterval(() => {
+    if (!checkAndHandleRollover(true)) renderChecklist();
+  }, 30000);
+  window.addEventListener('pagehide', () => clearInterval(rolloverTimer));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !checkAndHandleRollover(true)) renderChecklist();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      try { state = restoreState(localStorage.getItem(stateKey)); } catch {}
+      loadTodayPhotos(state.dateKey).then(() => renderChecklist());
+    }
+  });
+
+  translate();
+  loadTodayPhotos(state.dateKey).then(() => renderChecklist());
+}
+</script>
+</body>
+</html>
