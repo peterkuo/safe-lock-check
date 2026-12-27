@@ -65,3 +65,5 @@ node tools/preview.mjs
 
 - 部分行動瀏覽器若以極端省電／無痕模式開啟，可能限制 IndexedDB 寫入；本程式已包 `try/catch` 安全降級保留勾選狀態。
 - 下一步：於手機實機驗證拍照流程後，依實際長輩試用回饋打磨細節並安排 Persona QA 轉正式版。
+
+- 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
